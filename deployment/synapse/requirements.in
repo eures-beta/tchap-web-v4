@@ -1,0 +1,5 @@
+# Copyright 2026 Eures Beta
+# SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
+matrix-synapse==1.167.1
+psycopg2==2.9.13
+synapse-s3-storage-provider==1.7.0
