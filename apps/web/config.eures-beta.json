@@ -1,13 +1,13 @@
 {
-    "brand": "Tchap · Eures Beta",
+    "brand": "tchap-fork · Eures Beta",
     "tchap_standalone": true,
     "default_server_config": {
         "m.homeserver": {
-            "base_url": "https://tchap-matrix.cleverapps.io",
-            "server_name": "tchap-matrix.cleverapps.io"
+            "base_url": "https://tchap-fork-matrix.cleverapps.io",
+            "server_name": "tchap-fork-matrix.cleverapps.io"
         }
     },
-    "homeserver_list": [{ "base_url": "https://tchap-matrix.cleverapps.io", "server_name": "Eures Beta" }],
+    "homeserver_list": [{ "base_url": "https://tchap-fork-matrix.cleverapps.io", "server_name": "Eures Beta" }],
     "disable_custom_urls": true,
     "disable_guests": true,
     "disable_3pid_login": false,
@@ -16,7 +16,7 @@
     "default_federate": false,
     "default_theme": "light",
     "force_verification": true,
-    "room_directory": { "servers": ["tchap-matrix.cleverapps.io"] },
+    "room_directory": { "servers": ["tchap-fork-matrix.cleverapps.io"] },
     "mobile_guide_toast": false,
     "desktop_builds": { "available": false },
     "integrations_ui_url": "",
@@ -44,7 +44,7 @@
     },
     "embedded_pages": { "login_for_welcome": true },
     "tchap_features": { "feature_thread": ["*"], "feature_space": ["*"] },
-    "permalink_prefix": "https://tchap-match-europe.cleverapps.io",
+    "permalink_prefix": "https://tchap-fork.cleverapps.io",
     "logout_redirect_url": "#/login",
     "custom_translations_url": "modules/tchap-translations/tchap_translations.json"
 }

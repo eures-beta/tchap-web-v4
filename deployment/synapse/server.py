@@ -17,7 +17,7 @@ from contextlib import ExitStack
 
 from bootstrap import create_admin, wait_for_synapse
 
-SERVER = "tchap-matrix.cleverapps.io"
+SERVER = "tchap-fork-matrix.cleverapps.io"
 
 
 def configuration(env):

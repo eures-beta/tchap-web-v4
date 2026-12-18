@@ -11,7 +11,7 @@ import { join, relative } from "node:path";
 const source = "apps/web/webapp";
 const config = JSON.parse(await readFile(join(source, "config.json"), "utf8"));
 const server = config.default_server_config["m.homeserver"].base_url;
-assert.equal(server, "https://tchap-matrix.cleverapps.io");
+assert.equal(server, "https://tchap-fork-matrix.cleverapps.io");
 assert.equal(config.tchap_standalone, true);
 assert.equal(config.disable_custom_urls, true);
 const policy = [
