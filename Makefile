@@ -35,3 +35,4 @@ web-build:
 	cp apps/web/config.eures-beta.json apps/web/config.json
 	CI_PACKAGE=true VERSION=4.25.1-rc1 $(PNPM) --dir apps/web run build
 	cmp apps/web/config.eures-beta.json apps/web/webapp/config.json
+	$(NODE_DIR)node deployment/site.mjs
