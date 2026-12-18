@@ -178,6 +178,7 @@ class RestoreTests(unittest.TestCase):
         email = "test@example.invalid"
         with local_synapse(folder, original, secret) as port:
             create_admin(port, "chat.invalid", secret, "owner", email, password)
+            create_admin(port, "chat.invalid", secret, "owner", email, password)
         backup()
         with local_synapse(folder, restored) as port:
             # Synapse issues a nonce even when registration is disabled.

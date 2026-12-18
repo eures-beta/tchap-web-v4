@@ -48,33 +48,52 @@ def create_admin(port, domain, secret, name, email, password):
         raise ValueError("Require a generated password of 20 to 72 bytes")
     if not re.fullmatch(r"[^@\s]+@[^@\s]+", email):
         raise ValueError("Invalid address")
-    uri = "/_synapse/admin/v1/register"
-    nonce = request(port, "GET", uri)["nonce"]
-    # SHA-1 is required by Synapse's shared-secret registration protocol.
-    message = "\0".join([nonce, name, password, "admin"])
-    result = request(
-        port,
-        "POST",
-        uri,
-        {
-            "nonce": nonce,
-            "username": name,
-            "password": password,
-            "admin": True,
-            "mac": hmac.digest(secret.encode(), message.encode(), "sha1").hex(),
-        },
-    )
+    expected = f"@{name}:{domain}"
+    try:
+        # A previous attempt may have completed before the deployment restarted.
+        result = request(
+            port,
+            "POST",
+            "/_matrix/client/v3/login",
+            {
+                "type": "m.login.password",
+                "identifier": {"type": "m.id.user", "user": expected},
+                "password": password,
+            },
+        )
+    except RuntimeError as error:
+        if "(HTTP 403)" not in str(error):
+            raise
+        uri = "/_synapse/admin/v1/register"
+        nonce = request(port, "GET", uri)["nonce"]
+        # SHA-1 is required by Synapse's shared-secret registration protocol.
+        message = "\0".join([nonce, name, password, "admin"])
+        result = request(
+            port,
+            "POST",
+            uri,
+            {
+                "nonce": nonce,
+                "username": name,
+                "password": password,
+                "admin": True,
+                "mac": hmac.digest(secret.encode(), message.encode(), "sha1").hex(),
+            },
+        )
     token = result["access_token"]
     try:
-        expected = f"@{name}:{domain}"
         if result["user_id"] != expected:
             raise RuntimeError("Unexpected Matrix account")
         path = "/_synapse/admin/v2/users/" + quote(expected, safe="")
         record = request(port, "GET", path, token=token)
-        if not record["admin"] or record["threepids"]:
-            raise RuntimeError("Unexpected initial profile")
         identity = {"medium": "email", "address": email}
-        request(port, "PUT", path, {"threepids": [identity]}, token)
+        existing = {
+            (entry["medium"], entry["address"]) for entry in record["threepids"]
+        }
+        if not record["admin"] or existing - {("email", email)}:
+            raise RuntimeError("Unexpected initial profile")
+        if ("email", email) not in existing:
+            request(port, "PUT", path, {"threepids": [identity]}, token)
         after = request(port, "GET", path, token=token)
         if not after["admin"] or not any(
             t["medium"] == "email" and t["address"] == email for t in after["threepids"]

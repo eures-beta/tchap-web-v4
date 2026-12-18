@@ -118,17 +118,44 @@ def stop(child):
         child.wait(timeout=20)
 
 
+def start_synapse(config, env, stack):
+    with os.fdopen(os.memfd_create("homeserver"), "w+b") as output:
+        output.write(json.dumps(config).encode())
+        output.seek(0)
+        fd = output.fileno()
+        child = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "synapse.app.homeserver",
+                "-c",
+                f"/proc/self/fd/{fd}",
+            ],
+            env=env,
+            pass_fds=(fd,),
+        )
+        stack.callback(stop, child)
+    wait_for_synapse(child, 8008)
+    return child
+
+
 def main():
     os.umask(0o077)
     config = configuration(os.environ)
     if sys.argv[1:] not in ([], ["--initialize"]):
         raise SystemExit("Unknown startup mode")
     initialize = sys.argv[1:] == ["--initialize"]
+    account = None
     if initialize:
         if sys.stdin.isatty():
             raise SystemExit("Provide the initial account through a secure pipe")
         account = json.load(sys.stdin)
-        config["registration_shared_secret"] = secrets.token_hex(32)
+    elif "TCHAP_INITIAL_ADMIN_PASSWORD" in os.environ:
+        account = {
+            "name": "owner",
+            "email": os.environ["TCHAP_INITIAL_ADMIN_EMAIL"],
+            "password": os.environ["TCHAP_INITIAL_ADMIN_PASSWORD"],
+        }
     env = {"PATH": os.environ["PATH"], "HOME": "/tmp", "PYTHONDONTWRITEBYTECODE": "1"}
     with ExitStack() as stack:
 
@@ -136,33 +163,23 @@ def main():
             raise SystemExit(0)
 
         signal.signal(signal.SIGTERM, shutdown)
-        with os.fdopen(os.memfd_create("homeserver"), "w+b") as output:
-            output.write(json.dumps(config).encode())
-            output.seek(0)
-            fd = output.fileno()
-            synapse = subprocess.Popen(
-                [
-                    sys.executable,
-                    "-m",
-                    "synapse.app.homeserver",
-                    "-c",
-                    f"/proc/self/fd/{fd}",
-                ],
-                env=env,
-                pass_fds=(fd,),
+        if account:
+            secret = secrets.token_hex(32)
+            temporary = start_synapse(
+                {**config, "registration_shared_secret": secret}, env, stack
             )
-            stack.callback(stop, synapse)
-        wait_for_synapse(synapse, 8008)
-        if initialize:
             create_admin(
                 8008,
                 SERVER,
-                config["registration_shared_secret"],
+                secret,
                 account["name"],
                 account["email"],
                 account["password"],
             )
-            return
+            stop(temporary)
+            if initialize:
+                return
+        synapse = start_synapse(config, env, stack)
         proxy = subprocess.Popen(["/usr/sbin/nginx", "-c", "/app/nginx.conf"], env=env)
         stack.callback(stop, proxy)
         while proxy.poll() is None and synapse.poll() is None:
