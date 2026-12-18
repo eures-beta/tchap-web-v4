@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 
 FROM python:3.13-slim-bookworm AS build
-RUN apt-get update && apt-get install -y --no-install-recommends gcc libpq-dev \
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY requirements.txt .
