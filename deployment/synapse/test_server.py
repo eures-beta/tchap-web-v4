@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from synapse.config.homeserver import HomeServerConfig
-from server import SERVER, configuration
+from server import PRIVATE_DB_HOST, SERVER, configuration
 
 
 def environment():
@@ -26,6 +26,14 @@ def environment():
 
 
 class ServerTests(unittest.TestCase):
+    def test_wireguard_database_uses_pinned_private_member(self):
+        config = configuration({**environment(), "TCHAP_PRIVATE_POSTGRES": "1"})
+        db = config["database"]["args"]
+        self.assertEqual(db["host"], PRIVATE_DB_HOST)
+        self.assertEqual(db["port"], 8080)
+        self.assertEqual(db["sslmode"], "require")
+        self.assertNotIn("sslrootcert", db)
+
     def test_synapse_reads_complete_settings(self):
         config = configuration(environment())
         with tempfile.TemporaryDirectory() as folder:

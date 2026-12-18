@@ -18,6 +18,7 @@ from contextlib import ExitStack
 from bootstrap import create_admin, wait_for_synapse
 
 SERVER = "tchap-fork-matrix.cleverapps.io"
+PRIVATE_DB_HOST = "postgresql-0ffacb54-4cb5-4b60-9c1d-8907bed6c441.m.ng-d054df44-7821-4a14-9449-e3bbfc3579e3.cc-ng.cloud"
 
 
 def configuration(env):
@@ -44,6 +45,22 @@ def configuration(env):
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,61}[a-z0-9]", bucket):
         raise ValueError("Invalid media bucket")
 
+    database = {
+        "user": required("POSTGRESQL_ADDON_USER"),
+        "password": required("POSTGRESQL_ADDON_PASSWORD"),
+        "host": required("POSTGRESQL_ADDON_HOST"),
+        "database": required("POSTGRESQL_ADDON_DB"),
+        "port": int(required("POSTGRESQL_ADDON_PORT")),
+        "sslmode": "verify-full",
+        "sslrootcert": "/etc/ssl/certs/ca-certificates.crt",
+        "cp_min": 1,
+        "cp_max": 4,
+    }
+    if env.get("TCHAP_PRIVATE_POSTGRES") == "1":
+        # This dedicated Clever Network Group authenticates and encrypts the
+        # private connection with WireGuard, independently of PostgreSQL TLS.
+        database.update(host=PRIVATE_DB_HOST, port=8080, sslmode="require")
+        database.pop("sslrootcert")
     return {
         "server_name": SERVER,
         "public_baseurl": f"https://{SERVER}/",
@@ -71,17 +88,7 @@ def configuration(env):
         "form_secret": derive("form"),
         "database": {
             "name": "psycopg2",
-            "args": {
-                "user": required("POSTGRESQL_ADDON_USER"),
-                "password": required("POSTGRESQL_ADDON_PASSWORD"),
-                "host": required("POSTGRESQL_ADDON_HOST"),
-                "database": required("POSTGRESQL_ADDON_DB"),
-                "port": int(required("POSTGRESQL_ADDON_PORT")),
-                "sslmode": "verify-full",
-                "sslrootcert": "/etc/ssl/certs/ca-certificates.crt",
-                "cp_min": 1,
-                "cp_max": 4,
-            },
+            "args": database,
         },
         "caches": {"global_factor": 0.1},
         "max_upload_size": "10M",
