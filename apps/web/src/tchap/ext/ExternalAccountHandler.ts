@@ -11,7 +11,7 @@ class ExpiredAccountHandler {
         const hsList = SdkConfig.get()["homeserver_list"] ?? [];
         const externesHs = hsList.find((hs: Record<string, any>) => hs.server_name.includes("Externes"));
 
-        return !!externesHs.base_url.includes(client.getDomain());
+        return !!externesHs?.base_url.includes(client.getDomain());
     }
 
     public static async joinRoomError(room: Room): Promise<void> {

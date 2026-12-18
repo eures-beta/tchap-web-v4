@@ -190,6 +190,11 @@ export async function loadPlugins(): Promise<void> {
 
 export { _t } from "../languageHandler";
 
+/** Standalone deployments use the same web client on desktop and mobile. */
+export function useStandaloneWebClient(): boolean {
+    return SdkConfig.get("tchap_standalone") === true;
+}
+
 export { extractErrorMessageFromError } from "../components/views/dialogs/ErrorDialog";
 
 

@@ -983,7 +983,11 @@ export default class MatrixChat extends React.PureComponent<IProps, IState> {
                     this.onSoftLogout();
                     break;
                 }
-                this.viewEmailPrecheckSSO(payload.params || {});
+                if (SdkConfig.get("tchap_standalone")) {
+                    this.viewLogin();
+                } else {
+                    this.viewEmailPrecheckSSO(payload.params || {});
+                }
                 break;
             // desktop-auto-update - For tauri desktop auto update
             case Action.LoadingUpdate:

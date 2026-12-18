@@ -20,6 +20,7 @@ export default class TchapUtils {
      * @returns {string} The shortened value of getDomain().
      */
     static getShortDomain(): string {
+        if (SdkConfig.get("tchap_standalone")) return SdkConfig.get()["homeserver_list"][0].server_name;
         const cli = MatrixClientPeg.safeGet();
         const baseDomain = cli.getDomain();
         const domain = baseDomain?.split(".tchap.gouv.fr")[0].split(".").reverse().filter(Boolean)[0];
@@ -36,6 +37,9 @@ export default class TchapUtils {
         showForumFederationSwitch: boolean;
         forumFederationSwitchDefaultValue?: boolean;
     } {
+        if (SdkConfig.get("tchap_standalone")) {
+            return { showForumFederationSwitch: false, forumFederationSwitchDefaultValue: false };
+        }
         const cli = MatrixClientPeg.safeGet();
         const baseDomain = cli.getDomain();
 
@@ -89,6 +93,11 @@ export default class TchapUtils {
     static fetchHomeserverForEmail = async (
         email: string,
     ): Promise<void | { base_url: string; server_name: string }> => {
+        if (SdkConfig.get("tchap_standalone")) {
+            const server = SdkConfig.get("default_server_config")?.["m.homeserver"];
+            if (!server?.base_url || !server.server_name) return;
+            return { base_url: server.base_url, server_name: server.server_name };
+        }
         const infoUrl = "/_matrix/identity/api/v1/info?medium=email&address=";
         const homeServersToTry = this.shuffledHomeServerList();
 
@@ -150,6 +159,14 @@ export default class TchapUtils {
      * @returns
      */
     static makeValidatedServerConfig = async (serverConfig: Record<string, any>): Promise<ValidatedServerConfig> => {
+        if (SdkConfig.get("tchap_standalone")) {
+            const configured = SdkConfig.get("validated_server_config");
+            const pinned = SdkConfig.get("default_server_config")?.["m.homeserver"]?.base_url;
+            if (!configured || !pinned || configured.hsUrl !== pinned || serverConfig.base_url !== pinned) {
+                throw new Error("Missing or mismatched standalone server");
+            }
+            return configured;
+        }
         const discoveryResult: ClientConfig = {
             "m.homeserver": {
                 state: "SUCCESS",
@@ -177,6 +194,10 @@ export default class TchapUtils {
      * @returns to "Dinum"
      */
     static toFriendlyServerName = (serverName: string): string => {
+        if (SdkConfig.get("tchap_standalone")) {
+            const local = SdkConfig.get("default_server_config")?.["m.homeserver"];
+            return serverName === local?.server_name ? this.getShortDomain() : serverName;
+        }
         const serverUrl = "https://matrix." + serverName;
         const friendlyServerName = this.findHomeServerNameFromUrl(serverUrl);
         return this.capitalize(friendlyServerName);

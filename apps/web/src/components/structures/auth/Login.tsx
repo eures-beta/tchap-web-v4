@@ -30,6 +30,7 @@ import AuthBody from "../../views/auth/AuthBody";
 import AuthHeader from "../../views/auth/AuthHeader";
 import AccessibleButton, { type ButtonEvent } from "../../views/elements/AccessibleButton";
 import { type ValidatedServerConfig } from "../../../utils/ValidatedServerConfig";
+import SdkConfig from "../../../SdkConfig";
 import { filterBoolean } from "../../../utils/arrays";
 import TchapUtils from '~tchap-web/src/tchap/util/TchapUtils'; // :TCHAP: login
 import Tchapi18nUtils from '~tchap-web/src/tchap/i18n/Tchapi18nUtils'; // :TCHAP: login
@@ -216,7 +217,17 @@ class LoginComponent extends React.PureComponent<IProps, IState> {
             return;
         }
 
-        await this.tchap_setServerInMemory(serverResult);
+        try {
+            await this.tchap_setServerInMemory(serverResult);
+        } catch {
+            this.setState({
+                busy: false,
+                busyLoggingIn: false,
+                errorText: Tchapi18nUtils.getServerDownMessage("(err-03)"),
+                loginIncorrect: false,
+            });
+            return;
+        }
         /** end :TCHAP: */
 
         this.loginLogic.loginViaPassword(username, phoneCountry, phoneNumber, password).then(
@@ -254,7 +265,7 @@ class LoginComponent extends React.PureComponent<IProps, IState> {
     };
 
     public onUsernameBlur = async (username: string): Promise<void> => {
-        const doWellknownLookup = username[0] === "@";
+        const doWellknownLookup = !SdkConfig.get("tchap_standalone") && username[0] === "@";
         this.setState({
             username: username,
             busy: doWellknownLookup,
@@ -564,6 +575,7 @@ class LoginComponent extends React.PureComponent<IProps, IState> {
                 <AuthBody>
                     <h1>
                         {_t("action|sign_in")}
+                        {SdkConfig.get("tchap_standalone") && ` · ${TchapUtils.getShortDomain()}`}
                         {loader}
                     </h1>
                     {errorTextSection}

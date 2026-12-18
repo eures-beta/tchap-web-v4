@@ -19,6 +19,8 @@ import { type DEFAULTS } from "./SdkConfig.ts";
 export const BugReportEndpointURLLocal = "local";
 
 export interface ConfigOptions extends WebConfigJson {
+    /** One private homeserver with local email login and no inter-server discovery. */
+    tchap_standalone?: boolean;
     /* :tchap: tchap-features-from-config */
     tchap_features?: {
         feature_email_notification?:[string]//activate email notification on a list of home servers, ie : "dev01.tchap.incubateur.net"
